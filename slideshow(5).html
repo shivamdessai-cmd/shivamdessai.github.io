@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Artistic Photo Slideshow</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0a0a;
+            min-height: 100vh;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            overflow: hidden;
+        }
+
+        .slideshow-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .slide {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.95);
+            width: 80%;
+            max-width: 1200px;
+            height: 75vh;
+            opacity: 0;
+            transition: all 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 25px 80px rgba(0, 0, 0, 0.5);
+        }
+
+        .slide img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .slide.active {
+            transition: opacity 0.6s ease, box-shadow 0.6s ease;
+        }
+
+        .slide-inner {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        .slide.active {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+            z-index: 10;
+        }
+
+        /* Transition 1: Fade with zoom */
+        .slide.transition-zoom {
+            transition: opacity 1.5s ease, transform 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .slide.transition-zoom.active {
+            animation: zoomPulse 8s ease-in-out infinite;
+        }
+
+        @keyframes zoomPulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.05); }
+        }
+
+        /* Transition 2: Slide from right with rotation */
+        .slide.transition-slide-rotate {
+            transform: translate(50%, -50%) rotateY(45deg);
+            transition: all 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .slide.transition-slide-rotate.active {
+            transform: translate(-50%, -50%) rotateY(0);
+        }
+
+        /* Transition 3: Blur fade */
+        .slide.transition-blur {
+            filter: blur(30px);
+            transform: translate(-50%, -50%) scale(1.1);
+            transition: all 1.4s ease;
+        }
+        .slide.transition-blur.active {
+            filter: blur(0);
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        /* Transition 4: Split reveal */
+        .slide.transition-split {
+            clip-path: inset(50% 0);
+            transition: all 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .slide.transition-split.active {
+            clip-path: inset(0% 0);
+        }
+
+        /* Transition 5: Spiral in */
+        .slide.transition-spiral {
+            transform: translate(-50%, -50%) scale(0) rotate(180deg);
+            transition: all 1.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .slide.transition-spiral.active {
+            transform: translate(-50%, -50%) scale(1) rotate(0deg);
+        }
+
+        /* Transition 6: Glitch effect */
+        .slide.transition-glitch.active {
+            animation: glitchIn 0.8s ease forwards;
+        }
+
+        @keyframes glitchIn {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(1.1); filter: hue-rotate(90deg); }
+            20% { opacity: 0.8; transform: translate(calc(-50% - 5px), -50%) scale(0.98); filter: hue-rotate(180deg); }
+            40% { opacity: 0.9; transform: translate(calc(-50% + 5px), -50%) scale(1.02); filter: hue-rotate(270deg); }
+            60% { opacity: 1; transform: translate(-50%, -50%) scale(0.99); filter: hue-rotate(45deg); }
+            80% { transform: translate(-50%, -50%) scale(1.01); filter: hue-rotate(0deg); }
+            100% { opacity: 1; transform: translate(-50%, -50%) scale(1); filter: hue-rotate(0deg); }
+        }
+
+        /* Progress bar */
+        .progress-container {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 12px;
+            z-index: 100;
+        }
+
+        .progress-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            cursor: pointer;
+            transition: all 0.4s ease;
+            border: 2px solid transparent;
+        }
+
+        .progress-dot:hover {
+            background: rgba(255, 255, 255, 0.6);
+            transform: scale(1.2);
+        }
+
+        .progress-dot.active {
+            background: #fff;
+            border-color: rgba(255, 255, 255, 0.5);
+            transform: scale(1.3);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+        }
+
+        /* Navigation arrows */
+        .nav-arrow {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 60px;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            transition: all 0.3s ease;
+        }
+
+        .nav-arrow:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-50%) scale(1.1);
+        }
+
+        .nav-arrow.prev { left: 30px; }
+        .nav-arrow.next { right: 30px; }
+
+        .nav-arrow svg {
+            width: 24px;
+            height: 24px;
+            fill: none;
+            stroke: white;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        /* Title overlay */
+        .slide-info {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 60px 50px 50px;
+            background: linear-gradient(transparent, rgba(0, 0, 0, 0.85));
+            color: white;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.6s ease 0.3s;
+            z-index: 10;
+        }
+
+        .slide.active .slide-info {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .slide-info h2 {
+            font-size: 2.2rem;
+            font-weight: 300;
+            letter-spacing: 3px;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .slide-info p {
+            font-size: 1.1rem;
+            opacity: 0.85;
+            font-weight: 300;
+            line-height: 1.6;
+            max-width: 600px;
+        }
+
+        .slide-info .caption {
+            margin-top: 15px;
+            font-size: 0.9rem;
+            opacity: 0.6;
+            font-style: italic;
+        }
+
+        /* Transition selector */
+        .transition-selector {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            z-index: 100;
+        }
+
+        .transition-selector select {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .transition-selector select:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .transition-selector select option {
+            background: #1a1a1a;
+            color: white;
+        }
+
+        /* Auto-play toggle */
+        .autoplay-toggle {
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            z-index: 100;
+        }
+
+        .autoplay-toggle button {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .autoplay-toggle button:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .autoplay-toggle button.playing {
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        /* Drag and drop zone */
+        .dropzone-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .dropzone-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .dropzone-content {
+            text-align: center;
+            color: white;
+            padding: 60px;
+            border: 3px dashed rgba(255, 255, 255, 0.4);
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .dropzone-overlay.dragover .dropzone-content {
+            border-color: rgba(255, 255, 255, 0.8);
+            background: rgba(255, 255, 255, 0.1);
+            transform: scale(1.02);
+        }
+
+        .dropzone-content svg {
+            width: 80px;
+            height: 80px;
+            stroke: rgba(255, 255, 255, 0.6);
+            margin-bottom: 20px;
+        }
+
+        .dropzone-content h3 {
+            font-size: 1.5rem;
+            font-weight: 300;
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+        }
+
+        .dropzone-content p {
+            font-size: 0.95rem;
+            opacity: 0.6;
+        }
+
+        /* Upload button */
+        .upload-btn {
+            position: absolute;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .upload-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .upload-btn svg {
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+        }
+
+        /* Hidden file input */
+        #fileInput {
+            display: none;
+        }
+
+        /* Clear images button */
+        .clear-btn {
+            position: absolute;
+            top: 85px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            background: rgba(255, 100, 100, 0.15);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 100, 100, 0.3);
+            color: rgba(255, 200, 200, 0.9);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .clear-btn.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .clear-btn:hover {
+            background: rgba(255, 100, 100, 0.25);
+        }
+
+        /* Ambient background */
+        .ambient-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            filter: blur(100px) saturate(1.5);
+            opacity: 0.4;
+            transition: opacity 1.5s ease;
+        }
+
+        .ambient-bg img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+    </style>
+</head>
+<body>
+    <!-- Drag and drop overlay -->
+    <div class="dropzone-overlay" id="dropzone">
+        <div class="dropzone-content">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <h3>Drop your images here</h3>
+            <p>Supports JPG, PNG, GIF, WebP</p>
+        </div>
+    </div>
+
+    <div class="ambient-bg">
+        <img id="ambientImg" src="" alt="">
+    </div>
+
+    <div class="slideshow-container">
+        <!-- Upload button -->
+        <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+            <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            Add Images
+        </button>
+        <input type="file" id="fileInput" multiple accept="image/*">
+        
+        <button class="clear-btn" id="clearBtn" onclick="clearCustomImages()">
+            Reset to defaults
+        </button>
+
+        <div class="autoplay-toggle">
+            <button id="autoplayBtn" class="playing">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                    <rect x="6" y="4" width="4" height="16" rx="1"/>
+                    <rect x="14" y="4" width="4" height="16" rx="1"/>
+                </svg>
+                Auto
+            </button>
+        </div>
+
+        <div class="transition-selector">
+            <select id="transitionSelect">
+                <option value="zoom">Zoom Pulse</option>
+                <option value="slide-rotate">Slide & Rotate</option>
+                <option value="blur">Blur Fade</option>
+                <option value="split">Split Reveal</option>
+                <option value="spiral">Spiral In</option>
+                <option value="glitch">Glitch Effect</option>
+                <option value="random">Random</option>
+            </select>
+        </div>
+
+        <button class="nav-arrow prev" onclick="changeSlide(-1)">
+            <svg viewBox="0 0 24 24"><polyline points="15,18 9,12 15,6"/></svg>
+        </button>
+
+        <div id="slidesContainer"></div>
+
+        <button class="nav-arrow next" onclick="changeSlide(1)">
+            <svg viewBox="0 0 24 24"><polyline points="9,6 15,12 9,18"/></svg>
+        </button>
+
+        <div class="progress-container" id="progressContainer"></div>
+    </div>
+
+    <script>
+        // Sample photos - using Unsplash for beautiful demo images
+        const photos = [
+            {
+                url: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1600',
+                title: 'Mountain Serenity',
+                description: 'Where the morning mist meets the eternal peaks, a moment of pure tranquility unfolds.',
+                caption: 'Swiss Alps, Switzerland'
+            },
+            {
+                url: 'https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=1600',
+                title: 'Forest Dreams',
+                description: 'Sunlight filters through ancient trees, painting golden paths on the forest floor.',
+                caption: 'Pacific Northwest, USA'
+            },
+            {
+                url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1600',
+                title: 'Ocean Whispers',
+                description: 'Crystal waters meet powdery sands in this tropical paradise where time stands still.',
+                caption: 'Maldives'
+            },
+            {
+                url: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1600',
+                title: 'Starlit Summit',
+                description: 'Under a canopy of stars, the mountain stands as a silent guardian between earth and cosmos.',
+                caption: 'Mount Hood, Oregon'
+            },
+            {
+                url: 'https://images.unsplash.com/photo-1433086966358-54859d0ed716?w=1600',
+                title: 'Waterfall Magic',
+                description: 'Nature\'s eternal cascade, a testament to the relentless beauty of flowing water.',
+                caption: 'Yosemite National Park'
+            },
+            {
+                url: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=1600',
+                title: 'Valley of Light',
+                description: 'Rolling hills bathed in golden hour light, a landscape painted by the setting sun.',
+                caption: 'Tuscany, Italy'
+            }
+        ];
+
+        const transitions = ['zoom', 'slide-rotate', 'blur', 'split', 'spiral', 'glitch'];
+        let currentSlide = 0;
+        let autoplayInterval = null;
+        let isAutoplaying = true;
+        let currentTransition = 'zoom';
+
+        // Initialize slideshow
+        function init() {
+            const container = document.getElementById('slidesContainer');
+            const progress = document.getElementById('progressContainer');
+
+            photos.forEach((photo, index) => {
+                // Create slide
+                const slide = document.createElement('div');
+                slide.className = `slide transition-${currentTransition}`;
+                slide.innerHTML = `
+                    <div class="slide-inner">
+                        <img src="${photo.url}" alt="${photo.title}">
+                        <div class="slide-info">
+                            <h2>${photo.title}</h2>
+                            <p>${photo.description}</p>
+                            <div class="caption">${photo.caption}</div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(slide);
+
+                // Create progress dot
+                const dot = document.createElement('div');
+                dot.className = 'progress-dot';
+                dot.onclick = () => goToSlide(index);
+                progress.appendChild(dot);
+            });
+
+            // Show first slide
+            updateSlide();
+            startAutoplay();
+        }
+
+        function updateSlide() {
+            const slides = document.querySelectorAll('.slide');
+            const dots = document.querySelectorAll('.progress-dot');
+            const ambientImg = document.getElementById('ambientImg');
+
+            slides.forEach((slide, index) => {
+                slide.classList.remove('active');
+                // Update transition class
+                slide.className = `slide transition-${currentTransition}`;
+                if (index === currentSlide) {
+                    setTimeout(() => slide.classList.add('active'), 50);
+                }
+            });
+
+            dots.forEach((dot, index) => {
+                dot.classList.toggle('active', index === currentSlide);
+            });
+
+            // Update ambient background
+            ambientImg.src = photos[currentSlide].url;
+        }
+
+        function changeSlide(direction) {
+            currentSlide = (currentSlide + direction + photos.length) % photos.length;
+            
+            if (document.getElementById('transitionSelect').value === 'random') {
+                currentTransition = transitions[Math.floor(Math.random() * transitions.length)];
+            }
+            
+            updateSlide();
+            
+            if (isAutoplaying) {
+                restartAutoplay();
+            }
+        }
+
+        function goToSlide(index) {
+            currentSlide = index;
+            
+            if (document.getElementById('transitionSelect').value === 'random') {
+                currentTransition = transitions[Math.floor(Math.random() * transitions.length)];
+            }
+            
+            updateSlide();
+            
+            if (isAutoplaying) {
+                restartAutoplay();
+            }
+        }
+
+        function startAutoplay() {
+            autoplayInterval = setInterval(() => changeSlide(1), 5000);
+        }
+
+        function stopAutoplay() {
+            clearInterval(autoplayInterval);
+        }
+
+        function restartAutoplay() {
+            stopAutoplay();
+            startAutoplay();
+        }
+
+        function toggleAutoplay() {
+            const btn = document.getElementById('autoplayBtn');
+            isAutoplaying = !isAutoplaying;
+            
+            if (isAutoplaying) {
+                startAutoplay();
+                btn.classList.add('playing');
+                btn.innerHTML = `
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                        <rect x="6" y="4" width="4" height="16" rx="1"/>
+                        <rect x="14" y="4" width="4" height="16" rx="1"/>
+                    </svg>
+                    Auto
+                `;
+            } else {
+                stopAutoplay();
+                btn.classList.remove('playing');
+                btn.innerHTML = `
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                        <polygon points="5,3 19,12 5,21"/>
+                    </svg>
+                    Auto
+                `;
+            }
+        }
+
+        // Event listeners
+        document.getElementById('autoplayBtn').addEventListener('click', toggleAutoplay);
+
+        document.getElementById('transitionSelect').addEventListener('change', (e) => {
+            if (e.target.value !== 'random') {
+                currentTransition = e.target.value;
+                updateSlide();
+            }
+        });
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') changeSlide(-1);
+            if (e.key === 'ArrowRight') changeSlide(1);
+            if (e.key === ' ') {
+                e.preventDefault();
+                toggleAutoplay();
+            }
+        });
+
+        // Store default photos for reset
+        const defaultPhotos = [...photos];
+        let hasCustomImages = false;
+
+        // Initialize
+        init();
+
+        // Drag and drop functionality
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('fileInput');
+        const clearBtn = document.getElementById('clearBtn');
+
+        // Show dropzone when dragging files over the window
+        let dragCounter = 0;
+
+        document.addEventListener('dragenter', (e) => {
+            e.preventDefault();
+            dragCounter++;
+            if (e.dataTransfer.types.includes('Files')) {
+                dropzone.classList.add('active');
+            }
+        });
+
+        document.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            dragCounter--;
+            if (dragCounter === 0) {
+                dropzone.classList.remove('active', 'dragover');
+            }
+        });
+
+        document.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            if (e.dataTransfer.types.includes('Files')) {
+                dropzone.classList.add('dragover');
+            }
+        });
+
+        document.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dragCounter = 0;
+            dropzone.classList.remove('active', 'dragover');
+            
+            const files = Array.from(e.dataTransfer.files).filter(file => 
+                file.type.startsWith('image/')
+            );
+            
+            if (files.length > 0) {
+                handleFiles(files);
+            }
+        });
+
+        // File input change handler
+        fileInput.addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            if (files.length > 0) {
+                handleFiles(files);
+            }
+            fileInput.value = ''; // Reset input
+        });
+
+        // Handle uploaded files
+        function handleFiles(files) {
+            const newPhotos = [];
+            let loaded = 0;
+
+            files.forEach((file, index) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    newPhotos.push({
+                        url: e.target.result,
+                        title: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' '),
+                        description: 'Your uploaded image',
+                        caption: `Image ${photos.length + newPhotos.length}`
+                    });
+                    
+                    loaded++;
+                    if (loaded === files.length) {
+                        // Sort by original order and add to photos
+                        photos.push(...newPhotos);
+                        hasCustomImages = true;
+                        clearBtn.classList.add('visible');
+                        rebuildSlideshow();
+                        // Go to first new image
+                        goToSlide(photos.length - newPhotos.length);
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // Rebuild slideshow with new photos
+        function rebuildSlideshow() {
+            const container = document.getElementById('slidesContainer');
+            const progress = document.getElementById('progressContainer');
+            
+            // Clear existing
+            container.innerHTML = '';
+            progress.innerHTML = '';
+            
+            // Rebuild
+            photos.forEach((photo, index) => {
+                const slide = document.createElement('div');
+                slide.className = `slide transition-${currentTransition}`;
+                slide.innerHTML = `
+                    <div class="slide-inner">
+                        <img src="${photo.url}" alt="${photo.title}">
+                        <div class="slide-info">
+                            <h2>${photo.title}</h2>
+                            <p>${photo.description}</p>
+                            <div class="caption">${photo.caption}</div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(slide);
+
+                const dot = document.createElement('div');
+                dot.className = 'progress-dot';
+                dot.onclick = () => goToSlide(index);
+                progress.appendChild(dot);
+            });
+
+            updateSlide();
+        }
+
+        // Clear custom images and reset to defaults
+        function clearCustomImages() {
+            photos.length = 0;
+            photos.push(...defaultPhotos);
+            hasCustomImages = false;
+            clearBtn.classList.remove('visible');
+            currentSlide = 0;
+            rebuildSlideshow();
+        }
+    </script>
+</body>
+</html>
